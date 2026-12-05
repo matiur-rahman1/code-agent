@@ -14,6 +14,23 @@ import sys
 import unittest
 from pathlib import Path
 
+# Pre-import standard-library modules used by generated desktop apps & test suites
+# so PyInstaller bundles them inside the standalone .exe (true zero-Python target runtime!).
+import abc  # noqa: F401
+import contextlib  # noqa: F401
+import csv  # noqa: F401
+import dataclasses  # noqa: F401
+import datetime  # noqa: F401
+import fractions  # noqa: F401
+import hashlib  # noqa: F401
+import logging  # noqa: F401
+import math  # noqa: F401
+import random  # noqa: F401
+import shutil  # noqa: F401
+import sqlite3  # noqa: F401
+import tempfile  # noqa: F401
+import uuid  # noqa: F401
+
 from agent_core.agent import CodeAgent
 from agent_core.config import AgentConfig
 

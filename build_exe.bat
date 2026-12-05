@@ -2,6 +2,7 @@
 echo Building standalone Windows desktop executable (SpaceFractionsCodeAgent.exe)...
 python -m PyInstaller --noconfirm --onefile --windowed ^
   --name "SpaceFractionsCodeAgent" ^
+  --hidden-import sqlite3 ^
   --add-data "sample_inputs;sample_inputs" ^
   main.py
 echo.
