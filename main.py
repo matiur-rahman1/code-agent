@@ -20,18 +20,32 @@ from agent_core.config import AgentConfig
 
 def _run_bundled_tests(workspace_dir: str) -> int:
     """Execute unittest discovery inside workspace_dir using the bundled runtime."""
-    ws = Path(workspace_dir).resolve()
-    os.chdir(str(ws))
-    if str(ws) not in sys.path:
-        sys.path.insert(0, str(ws))
-    tests_dir = ws / "tests"
-    if not tests_dir.is_dir():
-        print(f"No tests directory found at {tests_dir}")
+    try:
+        ws = Path(workspace_dir).resolve()
+        os.chdir(str(ws))
+        tests_dir = ws / "tests"
+        if not tests_dir.is_dir():
+            print(f"No tests directory found at {tests_dir}")
+            return 1
+        # Add both workspace root and tests dir so discovery works even without tests/__init__.py
+        for p in (str(tests_dir), str(ws)):
+            if p not in sys.path:
+                sys.path.insert(0, p)
+        # Clear any cached agent modules that could collide with generated project packages
+        for mod in list(sys.modules.keys()):
+            if mod in ("ui", "game", "user", "admin", "storage", "tests") or mod.startswith(
+                ("ui.", "game.", "user.", "admin.", "storage.", "tests.")
+            ):
+                del sys.modules[mod]
+        suite = unittest.defaultTestLoader.discover(start_dir=str(tests_dir), pattern="test*.py")
+        runner = unittest.TextTestRunner(verbosity=2)
+        result = runner.run(suite)
+        return 0 if result.wasSuccessful() else 1
+    except Exception as exc:
+        import traceback
+        traceback.print_exc()
+        print(f"Bundled test runner error: {exc}", file=sys.stderr)
         return 1
-    suite = unittest.defaultTestLoader.discover(start_dir=str(tests_dir), top_level_dir=str(ws))
-    runner = unittest.TextTestRunner(verbosity=2)
-    result = runner.run(suite)
-    return 0 if result.wasSuccessful() else 1
 
 
 def _launch_bundled_app(script_path: str) -> int:
