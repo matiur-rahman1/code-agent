@@ -1,0 +1,14 @@
+# Space Fractions Desktop Application - Requirements
+# This application uses ONLY Python standard library modules:
+# - tkinter (GUI)
+# - sqlite3 (Database)
+# - json, dataclasses, typing, abc, random, uuid, math, threading, time
+# - unittest (Testing)
+
+# No third-party packages required for runtime!
+# The following are optional development dependencies:
+
+# pytest>=7.0.0  # Optional: for enhanced testing (unittest is built-in)
+# black>=23.0.0  # Optional: code formatting
+# flake8>=6.0.0  # Optional: linting
+# mypy>=1.0.0    # Optional: type checking

@@ -1,0 +1,366 @@
+{
+  "project_name": "Space Fractions Desktop Application",
+  "target_platform": "Windows/Cross-Platform Desktop Application with GUI (NOT web-based)",
+  "source_files": {
+    "architecture_documentation": "Architecture_Documentation.md",
+    "architecture_views": "Architecture_View.md"
+  },
+  "executive_summary": "The Space Fractions system is a web-based, interactive learning tool designed to improve fraction-solving skills for sixth-grade students. The system consists of an introductory movie, a main menu, a series of fraction questions, and an ending scene with feedback. The architecture will follow a microservices approach, with separate components for the game logic, question management, and user interface. The system will be deployed on a cloud-based infrastructure, ensuring scalability and availability.\n\nChosen architectural style: Microservices\nDeployment topology: Cloud-based infrastructure\n\nTop 3 design risks with concrete mitigations:\n\n| Risk | Mitigation |\n| --- | --- |\n| 1. Scalability issues | Implement load balancing and autoscaling |\n| 2. Security vulnerabilities | Implement encryption and secure authentication |\n| 3. Data loss | Implement regular backups and data replication |\n\nQA coverage mapping:\n\n| ASR/NFR ID | Test Type |\n| --- | --- |\n| ASR-1 (data durability) | Unit testing, Integration testing |\n| NFR-1 (performance) | Load testing, Stress testing |\n| ASR-2 (security) | Penetration testing, Vulnerability scanning |",
+  "architecture_overview": "The Space Fractions system consists of the following components:\n\n* GameComponent: responsible for game logic and user interaction\n* QuestionComponent: responsible for question management and data persistence\n* UserComponent: responsible for user authentication and authorization\n\nThe system follows a microservices architecture, with each component communicating with others through APIs.",
+  "requirements_and_risk_tables": [
+    [
+      {
+        "Risk": "1. Scalability issues",
+        "Mitigation": "Implement load balancing and autoscaling"
+      },
+      {
+        "Risk": "2. Security vulnerabilities",
+        "Mitigation": "Implement encryption and secure authentication"
+      },
+      {
+        "Risk": "3. Data loss",
+        "Mitigation": "Implement regular backups and data replication"
+      }
+    ],
+    [
+      {
+        "ASR/NFR ID": "ASR-1 (data durability)",
+        "Test Type": "Unit testing, Integration testing"
+      },
+      {
+        "ASR/NFR ID": "NFR-1 (performance)",
+        "Test Type": "Load testing, Stress testing"
+      },
+      {
+        "ASR/NFR ID": "ASR-2 (security)",
+        "Test Type": "Penetration testing, Vulnerability scanning"
+      }
+    ],
+    [
+      {
+        "Requirement ID": "FR-1",
+        "Short Text": "Play game",
+        "Diagram(s)": "UseCaseDiagram",
+        "Component(s)": "GameComponent",
+        "Artifact filename(s)": "openapi.yaml",
+        "Rationale": "Allows users to play the game"
+      },
+      {
+        "Requirement ID": "NFR-1",
+        "Short Text": "Performance",
+        "Diagram(s)": "SequenceDiagram1",
+        "Component(s)": "GameComponent",
+        "Artifact filename(s)": "internal.proto",
+        "Rationale": "Ensures the game responds quickly to user input"
+      },
+      {
+        "Requirement ID": "ASR-1",
+        "Short Text": "Data durability",
+        "Diagram(s)": "DeploymentDiagram",
+        "Component(s)": "QuestionComponent",
+        "Artifact filename(s)": "sql/question_ddl.sql",
+        "Rationale": "Ensures that question data is persisted and recoverable"
+      }
+    ],
+    [
+      {
+        "Test Type": "Unit testing",
+        "GameComponent": "",
+        "QuestionComponent": ""
+      },
+      {
+        "Test Type": "Integration testing",
+        "GameComponent": "",
+        "QuestionComponent": ""
+      },
+      {
+        "Test Type": "Contract testing",
+        "GameComponent": "",
+        "QuestionComponent": ""
+      },
+      {
+        "Test Type": "E2E testing",
+        "GameComponent": "",
+        "QuestionComponent": ""
+      },
+      {
+        "Test Type": "Chaos testing",
+        "GameComponent": "",
+        "QuestionComponent": ""
+      }
+    ]
+  ],
+  "domain_model_summary": {
+    "classes": [
+      "Admin",
+      "Game",
+      "Question",
+      "User"
+    ],
+    "states": [
+      "GameOver",
+      "Paused",
+      "Playing"
+    ],
+    "packages": [
+      "Admin",
+      "Game",
+      "User"
+    ],
+    "components": [
+      "AdminComponent",
+      "AdminContainer",
+      "GameComponent",
+      "GameContainer",
+      "QuestionComponent",
+      "QuestionContainer",
+      "UserComponent",
+      "UserContainer"
+    ],
+    "diagram_count": 13
+  },
+  "uml_diagrams": [
+    {
+      "view": "ScenarioView",
+      "heading": "1. UseCase — Scenario View: Use Case Diagram",
+      "name": "UseCaseDiagram",
+      "entities": {
+        "classes": [],
+        "states": [],
+        "participants": [],
+        "packages": [],
+        "artifacts": []
+      },
+      "plantuml": "@startuml UseCaseDiagram\nleft to right direction\nactor EndUser as \"End User\"\nactor Admin as \"Admin\"\nrectangle System {\n  usecase \"Play Game\" as (PlayGame)\n  usecase \"View Score\" as (ViewScore)\n  usecase \"Update Questions\" as (UpdateQuestions)\n  usecase \"View Help\" as (ViewHelp)\n}\nEndUser -- (PlayGame)\nEndUser -- (ViewScore)\nEndUser -- (ViewHelp)\nAdmin -- (UpdateQuestions)\n@enduml"
+    },
+    {
+      "view": "LogicView",
+      "heading": "2. Class — Logic View: Class Diagram",
+      "name": "ClassDiagram",
+      "entities": {
+        "classes": [
+          "Game",
+          "Question",
+          "User",
+          "Admin"
+        ],
+        "states": [],
+        "participants": [],
+        "packages": [],
+        "artifacts": []
+      },
+      "plantuml": "@startuml ClassDiagram\nclass Game {\n  - id: string\n  - score: int\n  + play(): void\n  + viewScore(): int\n}\nclass Question {\n  - id: string\n  - prompt: string\n  - options: List<string>\n  + getPrompt(): string\n  + getOptions(): List<string>\n}\nclass User {\n  - id: string\n  - username: string\n  + playGame(game: Game): void\n  + viewScore(game: Game): int\n}\nclass Admin {\n  - id: string\n  - username: string\n  + updateQuestions(questions: List<Question>): void\n}\nGame --* Question\nUser --* Game\nAdmin --* Question\n@enduml"
+    },
+    {
+      "view": "LogicView",
+      "heading": "3. Object — Logic View: Object Diagram",
+      "name": "ObjectDiagram",
+      "entities": {
+        "classes": [],
+        "states": [],
+        "participants": [
+          "game1",
+          "question1",
+          "user1",
+          "admin1"
+        ],
+        "packages": [],
+        "artifacts": []
+      },
+      "plantuml": "@startuml ObjectDiagram\nparticipant game1\nparticipant question1\nparticipant user1\nparticipant admin1\ngame1 --> question1\nuser1 --> game1\nadmin1 --> question1\n@enduml"
+    },
+    {
+      "view": "LogicView",
+      "heading": "4. State — Logic View: State Diagram",
+      "name": "StateDiagram",
+      "entities": {
+        "classes": [],
+        "states": [
+          "Playing",
+          "Paused",
+          "GameOver"
+        ],
+        "participants": [],
+        "packages": [],
+        "artifacts": []
+      },
+      "plantuml": "@startuml StateDiagram\nstate Playing\nstate Paused\nstate GameOver\n[*] --> Playing\nPlaying --> Paused : pause()\nPaused --> Playing : resume()\nPlaying --> GameOver : gameOver()\n@enduml"
+    },
+    {
+      "view": "ProcessView",
+      "heading": "5. Activity — Process View: Activity Diagram",
+      "name": "ActivityDiagram",
+      "entities": {
+        "classes": [],
+        "states": [],
+        "participants": [],
+        "packages": [],
+        "artifacts": []
+      },
+      "plantuml": "@startuml ActivityDiagram\nstart\n:play game;\nif (game over?) then (yes)\n  :game over;\nelse (no)\n  :continue playing;\nendif\n:calculate score;\n:display score;\nstop\n@enduml"
+    },
+    {
+      "view": "ProcessView",
+      "heading": "6. Sequence — Process View: Sequence Diagram",
+      "name": "SequenceDiagram1",
+      "entities": {
+        "classes": [],
+        "states": [],
+        "participants": [
+          "User",
+          "Game",
+          "Question"
+        ],
+        "packages": [],
+        "artifacts": []
+      },
+      "plantuml": "@startuml SequenceDiagram1\nparticipant User\nparticipant Game\nparticipant Question\nUser->>Game: play()\nGame->>Question: getPrompt()\nQuestion->>Game: return prompt\nGame->>User: display prompt\nUser->>Game: submit answer\nGame->>Question: check answer\nQuestion->>Game: return result\nGame->>User: display result\n@enduml"
+    },
+    {
+      "view": "ProcessView",
+      "heading": "6. Sequence — Process View: Sequence Diagram",
+      "name": "SequenceDiagram2",
+      "entities": {
+        "classes": [],
+        "states": [],
+        "participants": [
+          "Admin",
+          "Question"
+        ],
+        "packages": [],
+        "artifacts": []
+      },
+      "plantuml": "@startuml SequenceDiagram2\nparticipant Admin\nparticipant Question\nAdmin->>Question: update()\nQuestion->>Admin: return success\n@enduml"
+    },
+    {
+      "view": "ProcessView",
+      "heading": "7. Collaboration — Process View: Collaboration Diagram",
+      "name": "CollaborationDiagram1",
+      "entities": {
+        "classes": [],
+        "states": [],
+        "participants": [
+          "User",
+          "Game",
+          "Question"
+        ],
+        "packages": [],
+        "artifacts": []
+      },
+      "plantuml": "@startuml CollaborationDiagram1\nparticipant User\nparticipant Game\nparticipant Question\nUser->>Game: play()\nGame->>Question: getPrompt()\nQuestion->>Game: return prompt\nGame->>User: display prompt\nUser->>Game: submit answer\nGame->>Question: check answer\nQuestion->>Game: return result\nGame->>User: display result\nnote right of Game: Scenario: Play Game\n@enduml"
+    },
+    {
+      "view": "ProcessView",
+      "heading": "7. Collaboration — Process View: Collaboration Diagram",
+      "name": "CollaborationDiagram2",
+      "entities": {
+        "classes": [],
+        "states": [],
+        "participants": [
+          "Admin",
+          "Question"
+        ],
+        "packages": [],
+        "artifacts": []
+      },
+      "plantuml": "@startuml CollaborationDiagram2\nparticipant Admin\nparticipant Question\nAdmin->>Question: update()\nQuestion->>Admin: return success\nnote right of Question: Scenario: Update Questions\n@enduml"
+    },
+    {
+      "view": "DevelopmentView",
+      "heading": "8. Package — Development View: Package Diagram",
+      "name": "PackageDiagram",
+      "entities": {
+        "classes": [
+          "Game",
+          "Question",
+          "User",
+          "Admin"
+        ],
+        "states": [],
+        "participants": [],
+        "packages": [
+          "Game",
+          "User",
+          "Admin"
+        ],
+        "artifacts": []
+      },
+      "plantuml": "@startuml PackageDiagram\npackage Game {\n  class Game\n  class Question\n}\npackage User {\n  class User\n}\npackage Admin {\n  class Admin\n}\nGame -- User\nGame -- Admin\n@enduml"
+    },
+    {
+      "view": "DevelopmentView",
+      "heading": "9. Component — Development View: Component Diagram",
+      "name": "ComponentDiagram",
+      "entities": {
+        "classes": [],
+        "states": [],
+        "participants": [],
+        "packages": [],
+        "artifacts": [
+          "GameComponent",
+          "QuestionComponent",
+          "UserComponent",
+          "AdminComponent"
+        ]
+      },
+      "plantuml": "@startuml ComponentDiagram\nartifact GameComponent\nartifact QuestionComponent\nartifact UserComponent\nartifact AdminComponent\nGameComponent -- QuestionComponent\nGameComponent -- UserComponent\nGameComponent -- AdminComponent\n@enduml"
+    },
+    {
+      "view": "PhysicalView",
+      "heading": "10. Deployment — Physical View: Deployment Diagram",
+      "name": "DeploymentDiagram",
+      "entities": {
+        "classes": [],
+        "states": [],
+        "participants": [],
+        "packages": [],
+        "artifacts": []
+      },
+      "plantuml": "@startuml DeploymentDiagram\nnode GameServer\nnode QuestionServer\nnode UserClient\nnode AdminClient\nGameServer -- QuestionServer\nGameServer -- UserClient\nGameServer -- AdminClient\n@enduml"
+    },
+    {
+      "view": "PhysicalView",
+      "heading": "11. Container — Physical View: Container Diagram",
+      "name": "ContainerDiagram",
+      "entities": {
+        "classes": [],
+        "states": [],
+        "participants": [],
+        "packages": [],
+        "artifacts": [
+          "GameContainer",
+          "QuestionContainer",
+          "UserContainer",
+          "AdminContainer"
+        ]
+      },
+      "plantuml": "@startuml ContainerDiagram\nartifact GameContainer\nartifact QuestionContainer\nartifact UserContainer\nartifact AdminContainer\nGameContainer -- QuestionContainer\nGameContainer -- UserContainer\nGameContainer -- AdminContainer\n@enduml"
+    }
+  ],
+  "interface_and_schema_blocks": [
+    {
+      "lang": "yml",
+      "content": "openapi: 3.0.0\ninfo:\n  title: Space Fractions API\n  description: API for the Space Fractions game\n  version: 1.0.0\npaths:\n  /play:\n    get:\n      summary: Play the game\n      responses:\n        200:\n          description: Game started\n          content:\n            application/json:\n              schema:\n                type: object\n                properties:\n                  gameId:\n                    type: integer\n                    description: Game ID"
+    },
+    {
+      "lang": "proto",
+      "content": "syntax = \"proto3\";\npackage spacefractions;\nservice GameService {\n  rpc Play(PlayRequest) returns (PlayResponse) {}\n}\nmessage PlayRequest {\n  int32 gameId = 1;\n}\nmessage PlayResponse {\n  int32 gameId = 1;\n}"
+    },
+    {
+      "lang": "sql",
+      "content": "CREATE TABLE games (\n  id SERIAL PRIMARY KEY,\n  game_state JSONB NOT NULL\n);"
+    },
+    {
+      "lang": "yml",
+      "content": "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: spacefractions\nspec:\n  replicas: 3\n  selector:\n    matchLabels:\n      app: spacefractions\n  template:\n    metadata:\n      labels:\n        app: spacefractions\n    spec:\n      containers:\n      - name: spacefractions\n        image: spacefractions:latest\n        ports:\n        - containerPort: 80"
+    },
+    {
+      "lang": "markdown",
+      "content": "architecture.md\nopenapi.yaml\ninternal.proto\nk8s/spacefractions-deployment.yaml\nsql/game_ddl.sql\ntraceability_matrix.csv"
+    },
+    {
+      "lang": "yml",
+      "content": "openapi: 3.0.0\ninfo:\n  title: Space Fractions API\n  description: API for the Space Fractions game\n  version: 1.0.0\npaths:\n  /play:\n    get:\n      summary: Play the game\n      responses:\n        200:\n          description: Game started\n          content:\n            application/json:\n              schema:\n                type: object\n                properties:\n                  gameId:\n                    type: integer\n                    description: Game ID"
+    }
+  ]
+}

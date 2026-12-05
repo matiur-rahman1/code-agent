@@ -1,0 +1,5 @@
+# Runtime dependencies: ZERO third-party packages required!
+# Uses Python standard library (tkinter, urllib, sqlite3, json, unittest).
+#
+# Packaging dependency (only needed to compile the standalone Windows .exe):
+pyinstaller>=6.10.0
