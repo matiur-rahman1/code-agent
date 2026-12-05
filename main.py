@@ -1,14 +1,55 @@
-"""Main entry point for the WHU Simplified Claude-Code Agent (Windows Desktop App + CLI)."""
+"""Main entry point for the WHU Simplified Claude-Code Agent (Windows Desktop App + CLI).
+
+Also provides built-in `--run-tests` and `--launch-app` modes so the frozen
+Windows `.exe` can run generated unit tests and launch the generated Tkinter
+desktop game WITHOUT requiring a pre-installed Python runtime on target machines.
+"""
 
 from __future__ import annotations
 
 import argparse
 import os
+import runpy
 import sys
+import unittest
 from pathlib import Path
 
 from agent_core.agent import CodeAgent
 from agent_core.config import AgentConfig
+
+
+def _run_bundled_tests(workspace_dir: str) -> int:
+    """Execute unittest discovery inside workspace_dir using the bundled runtime."""
+    ws = Path(workspace_dir).resolve()
+    os.chdir(str(ws))
+    if str(ws) not in sys.path:
+        sys.path.insert(0, str(ws))
+    tests_dir = ws / "tests"
+    if not tests_dir.is_dir():
+        print(f"No tests directory found at {tests_dir}")
+        return 1
+    suite = unittest.defaultTestLoader.discover(start_dir=str(tests_dir), top_level_dir=str(ws))
+    runner = unittest.TextTestRunner(verbosity=2)
+    result = runner.run(suite)
+    return 0 if result.wasSuccessful() else 1
+
+
+def _launch_bundled_app(script_path: str) -> int:
+    """Launch a generated Python Tkinter desktop app using the bundled runtime."""
+    script = Path(script_path).resolve()
+    if not script.is_file():
+        print(f"Entrypoint not found: {script}", file=sys.stderr)
+        return 1
+    ws = script.parent
+    os.chdir(str(ws))
+    # Remove any cached 'ui' / 'game' / 'user' / 'admin' / 'storage' modules from the agent itself
+    for mod in list(sys.modules.keys()):
+        if mod in ("ui", "game", "user", "admin", "storage") or mod.startswith(("ui.", "game.", "user.", "admin.", "storage.")):
+            del sys.modules[mod]
+    if str(ws) not in sys.path:
+        sys.path.insert(0, str(ws))
+    runpy.run_path(str(script), run_name="__main__")
+    return 0
 
 
 def run_cli(args: argparse.Namespace) -> int:
@@ -32,6 +73,8 @@ def run_cli(args: argparse.Namespace) -> int:
 def main() -> int:
     parser = argparse.ArgumentParser(description="WHU Code Agent — Architecture to Desktop App")
     parser.add_argument("--cli", action="store_true", help="Run in headless CLI mode instead of Desktop GUI.")
+    parser.add_argument("--run-tests", default="", help="Run unittest discovery inside a generated workspace using bundled Python.")
+    parser.add_argument("--launch-app", default="", help="Launch a generated Python desktop app script using bundled Python.")
     parser.add_argument("--api-key", default="", help="DeepSeek (or compatible) API key.")
     parser.add_argument("--base-url", default="https://api.deepseek.com", help="API base URL.")
     parser.add_argument("--model", default="deepseek-chat", help="Model name.")
@@ -41,6 +84,10 @@ def main() -> int:
     parser.add_argument("--out", default="generated_space_fractions", help="Output directory.")
     args = parser.parse_args()
 
+    if args.run_tests:
+        return _run_bundled_tests(args.run_tests)
+    if args.launch_app:
+        return _launch_bundled_app(args.launch_app)
     if args.cli:
         return run_cli(args)
 

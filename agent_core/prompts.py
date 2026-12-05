@@ -23,9 +23,14 @@ Core engineering rules:
    - `Dockerfile` (clean container specification).
    - `README.md` (architecture traceability, how to run, how to test).
    - `tests/test_space_fractions.py` using Python built-in `unittest` covering domain logic, state transitions (`Playing -> Paused -> Playing -> GameOver`), fraction answer validation, Admin question CRUD, and SQLite persistence (headless, no GUI blocking!).
-3. Be token-efficient! Write clean, complete, well-structured files in parallel or concise turns so total token cost stays well under $0.50.
-4. After writing all files, ALWAYS run `python -m unittest discover -s tests -v` via `run_command`. If any test fails, inspect and fix it with `edit_file`/`write_file` and re-run until 100% of tests pass.
-5. Once verified, call `task_complete` with `entrypoint="main.py"` and a concise summary.
+3. Critical Windows & Python Reliability Rules:
+   - Avoid circular imports between `storage/`, `user/`, and `admin/` by using `TYPE_CHECKING` + local imports inside methods.
+   - ALWAYS close `sqlite3` connections explicitly in a `@contextmanager` (`try: yield conn; conn.commit() finally: conn.close()`) so Windows temporary test databases never fail with `PermissionError: WinError 32`.
+   - Export all public classes (e.g., `User`, `GuestUser`) cleanly in each package's `__init__.py`.
+   - In the Tkinter UI, include a full-width animated twinkling starfield, modern deep-space color palette, smooth hover feedback, and ensure all panels (including Admin Question Manager) populate from SQLite and fit cleanly without text clipping.
+4. Be token-efficient! Write clean, complete, well-structured files in parallel or concise turns so total token cost stays well under $0.50.
+5. After writing all files, ALWAYS run `python -m unittest discover -s tests -v` via `run_command`. If any test fails, inspect and fix it with `edit_file`/`write_file` and re-run until 100% of tests pass.
+6. Once verified, call `task_complete` with `entrypoint="main.py"` and a concise summary.
 """
 
 

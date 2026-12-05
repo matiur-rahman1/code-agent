@@ -41,6 +41,22 @@ Architecture_Documentation.md + Architecture_View.md (11 PlantUML UML diagrams)
 
 ---
 
+## Research Mapping: Open-Source Claude Code Mechanisms
+
+This project studies and implements the core engineering mechanisms of [`anthropics/claude-code`](https://github.com/anthropics/claude-code), [`how-claude-code-works`](https://github.com/Windy3f3f3f3f/how-claude-code-works), and [`claw-code`](https://github.com/ultraworkers/claw-code) in a lightweight, zero-dependency Python architecture:
+
+| Claude Code Mechanism | Reference Concept | Our Implementation |
+|---|---|---|
+| **Agentic Tool-Use Loop (ReAct)** | Iterative `model -> tool_call -> tool_result -> model` loop until explicit completion | `agent_core/agent.py` (`CodeAgent.run`) with `TOOL_SCHEMAS` and `task_complete` termination |
+| **Structured Input Preprocessing** | Compact structured context injection to reduce prompt bloat and cost | `agent_core/preprocessor.py` — parses `Architecture_Documentation.md` + 13 PlantUML views into `preprocessed_architecture.json` |
+| **Sandboxed Workspace Tools** | Constrained file/shell tools preventing unsafe escapes outside the project root | `agent_core/tools.py` (`WorkspaceTools`: `list_dir`, `read_file`, `write_file`, `edit_file`, `run_command`) with strict `_safe_path` traversal guards |
+| **Context Window Compaction** | Trimming older verbose tool outputs while preserving system prompt & recent turns | `agent_core/agent.py` (`CodeAgent._compact_messages`) keeps token cost strictly `< $1.00` |
+| **Test-Driven Self-Repair** | Running automated tests via shell tool and iteratively patching failures | `run_command("python -m unittest discover -s tests -v")` + `edit_file` self-repair loop |
+| **Cost & Budget Guardrails** | Real-time token accounting with hard spend ceiling | `agent_core/llm_client.py` (`TokenUsage`) + `$0.95` hard cap in `AgentConfig` |
+| **True Zero-Python `.exe` Execution** | Self-contained target-machine execution with no Python runtime dependency | `main.py` (`--run-tests` & `--launch-app`) executes generated tests and launches the Tkinter Desktop UI using the `.exe`'s own bundled Python runtime |
+
+---
+
 ## Real Application Screenshots
 
 ### 1. Code Agent Windows Desktop GUI (`SpaceFractionsCodeAgent.exe`)

@@ -49,6 +49,20 @@ class CodeAgent:
     def _log(self, msg: str) -> None:
         self.on_log(msg)
 
+    @staticmethod
+    def _compact_messages(messages: List[Dict[str, Any]], keep_recent: int = 12) -> None:
+        """Claude-Code-style lightweight context compaction.
+
+        Keeps the system prompt, initial architecture spec, and the most recent
+        turns intact while trimming verbose older tool outputs to keep token
+        costs strictly under $1.00.
+        """
+        if len(messages) <= keep_recent + 2:
+            return
+        for msg in messages[2 : len(messages) - keep_recent]:
+            if msg.get("role") == "tool" and isinstance(msg.get("content"), str) and len(msg["content"]) > 300:
+                msg["content"] = msg["content"][:240] + "\n... [compacted earlier tool output]"
+
     def run(
         self,
         arch_doc_path: Path,
@@ -92,6 +106,7 @@ class CodeAgent:
                 )
 
             self._log(f"\n--- Turn {turn}/{self.config.max_turns} ---")
+            self._compact_messages(messages)
             response = self.client.chat(messages=messages, tools=TOOL_SCHEMAS)
             self.on_progress(turn, self.config.max_turns, self.client.usage)
 

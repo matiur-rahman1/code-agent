@@ -190,9 +190,12 @@ class WorkspaceTools:
             if blocked in lowered:
                 return f"Blocked unsafe command: {command}"
 
-        # Normalize bare 'python ' to the current executable when not frozen
+        # In frozen Windows .exe mode, execute unittest via our OWN bundled runtime
+        # so target machines require ZERO pre-installed Python!
         cmd = command
-        if not getattr(sys, "frozen", False) and cmd.startswith("python "):
+        if getattr(sys, "frozen", False) and "unittest" in lowered:
+            cmd = f'"{sys.executable}" --run-tests "{self.workspace_dir}"'
+        elif not getattr(sys, "frozen", False) and cmd.startswith("python "):
             cmd = f'"{sys.executable}" ' + cmd[len("python ") :]
 
         try:

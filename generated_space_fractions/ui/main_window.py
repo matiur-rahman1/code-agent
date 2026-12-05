@@ -74,39 +74,47 @@ class SpaceTheme:
 
 
 class AnimatedBackground(tk.Canvas):
-    """Animated starfield background for space theme."""
+    """Animated parallax twinkling starfield background for space theme."""
     
     def __init__(self, parent, **kwargs):
         super().__init__(parent, highlightthickness=0, **kwargs)
         self.stars = []
-        self.width = 800
-        self.height = 600
+        self.width = 1400
+        self.height = 900
         self.configure(width=self.width, height=self.height, bg=SpaceTheme.BG_DARK)
         self._create_stars()
         self._animate()
     
     def _create_stars(self):
         import random
-        for _ in range(100):
+        palette = ["#FFFFFF", "#E2E8F0", "#38BDF8", "#818CF8", "#FDE68A", "#93C5FD"]
+        for _ in range(160):
             x = random.randint(0, self.width)
             y = random.randint(0, self.height)
-            size = random.randint(1, 3)
-            speed = random.uniform(0.2, 1.0)
-            brightness = random.randint(100, 255)
-            color = f"#{brightness:02x}{brightness:02x}{brightness:02x}"
-            star = self.create_oval(x, y, x+size, y+size, fill=color, outline=color)
-            self.stars.append({'id': star, 'x': x, 'y': y, 'speed': speed, 'size': size})
+            size = random.choice([1, 1, 2, 2, 3])
+            speed = random.uniform(0.25, 1.35)
+            color = random.choice(palette)
+            star = self.create_oval(x, y, x + size, y + size, fill=color, outline=color)
+            self.stars.append({
+                'id': star, 'x': x, 'y': y, 'speed': speed, 'size': size,
+                'color': color, 'phase': random.randint(0, 20)
+            })
     
     def _animate(self):
+        import random
         for star in self.stars:
             star['y'] += star['speed']
+            star['phase'] = (star['phase'] + 1) % 24
             if star['y'] > self.height:
                 star['y'] = 0
-                import random
                 star['x'] = random.randint(0, self.width)
-            self.coords(star['id'], star['x'], star['y'], 
-                       star['x'] + star['size'], star['y'] + star['size'])
-        self.after(50, self._animate)
+            self.coords(star['id'], star['x'], star['y'],
+                        star['x'] + star['size'], star['y'] + star['size'])
+            if star['phase'] == 0:
+                self.itemconfig(star['id'], fill="#475569")
+            elif star['phase'] == 4:
+                self.itemconfig(star['id'], fill=star['color'])
+        self.after(45, self._animate)
 
 
 class IntroScene(tk.Frame):
@@ -589,9 +597,9 @@ class AdminScene(tk.Frame):
         self.tree.heading('id', text='ID')
         self.tree.heading('prompt', text='Question')
         self.tree.heading('answer', text='Correct Answer')
-        self.tree.column('id', width=60, anchor='center')
-        self.tree.column('prompt', width=400, anchor='w')
-        self.tree.column('answer', width=120, anchor='center')
+        self.tree.column('id', width=55, anchor='center')
+        self.tree.column('prompt', width=310, anchor='w')
+        self.tree.column('answer', width=105, anchor='center')
         self.tree.pack(fill='both', expand=True)
         self.tree.bind('<<TreeviewSelect>>', self.on_question_select)
         
@@ -610,13 +618,13 @@ class AdminScene(tk.Frame):
         ttk.Button(list_btn_frame, text="🔄 REFRESH", command=self.load_questions, style='Space.TButton').pack(side='right', padx=5)
         
         # Right panel - Question editor
-        right_frame = tk.Frame(content, bg=SpaceTheme.BG_MEDIUM, padx=20, pady=20)
+        right_frame = tk.Frame(content, bg=SpaceTheme.BG_MEDIUM, padx=16, pady=16)
         right_frame.pack(side='right', fill='y', padx=(10, 0))
-        right_frame.configure(width=400)
+        right_frame.configure(width=430)
         right_frame.pack_propagate(False)
         
         tk.Label(right_frame, text="✏️ QUESTION EDITOR", 
-                font=('Segoe UI', 14, 'bold'), fg=SpaceTheme.ACCENT_PURPLE, bg=SpaceTheme.BG_MEDIUM).pack(anchor='w', pady=(0, 20))
+                font=('Segoe UI', 13, 'bold'), fg=SpaceTheme.ACCENT_PURPLE, bg=SpaceTheme.BG_MEDIUM).pack(anchor='w', pady=(0, 14))
         
         # Form fields
         self.form_vars = {}
@@ -627,33 +635,33 @@ class AdminScene(tk.Frame):
             ('option_1', 'Option B', False),
             ('option_2', 'Option C', False),
             ('option_3', 'Option D', False),
-            ('correct_index', 'Correct Answer (0-3)', False),
+            ('correct_index', 'Correct (0-3)', False),
             ('explanation', 'Explanation', False),
         ]
         
         for field_id, label, readonly in fields:
             frame = tk.Frame(right_frame, bg=SpaceTheme.BG_MEDIUM)
-            frame.pack(fill='x', pady=5)
-            tk.Label(frame, text=label, font=('Segoe UI', 10), fg=SpaceTheme.TEXT_SECONDARY, bg=SpaceTheme.BG_MEDIUM, width=20, anchor='w').pack(side='left')
+            frame.pack(fill='x', pady=4)
+            tk.Label(frame, text=label, font=('Segoe UI', 9), fg=SpaceTheme.TEXT_SECONDARY, bg=SpaceTheme.BG_MEDIUM, width=15, anchor='w').pack(side='left')
             if field_id == 'explanation':
-                var = tk.StringVar()
-                entry = tk.Text(frame, height=4, width=30, bg=SpaceTheme.BG_LIGHT, fg=SpaceTheme.TEXT_PRIMARY, 
-                               insertbackground=SpaceTheme.TEXT_PRIMARY, relief='flat', font=('Segoe UI', 10))
+                entry = tk.Text(frame, height=3, width=26, bg=SpaceTheme.BG_LIGHT, fg=SpaceTheme.TEXT_PRIMARY, 
+                               insertbackground=SpaceTheme.TEXT_PRIMARY, relief='flat', font=('Segoe UI', 9))
                 entry.pack(side='left', fill='x', expand=True)
                 self.form_vars[field_id] = entry
             else:
                 var = tk.StringVar()
-                entry = ttk.Entry(frame, textvariable=var, style='Space.TEntry', width=30)
+                entry = ttk.Entry(frame, textvariable=var, style='Space.TEntry', width=26)
                 entry.pack(side='left', fill='x', expand=True)
                 self.form_vars[field_id] = var
             if readonly:
                 entry.config(state='readonly')
         
         # Save button
-        ttk.Button(right_frame, text="💾 SAVE QUESTION", command=self.save_question, style='Accent.TButton').pack(fill='x', pady=20)
+        ttk.Button(right_frame, text="💾 SAVE QUESTION", command=self.save_question, style='Accent.TButton').pack(fill='x', pady=(14, 8))
         
         # Clear form button
         ttk.Button(right_frame, text="🧹 CLEAR FORM", command=self.clear_form, style='Space.TButton').pack(fill='x')
+        self.load_questions()
     
     def set_admin(self, admin: Admin):
         """Set the admin user and load questions."""
@@ -665,11 +673,10 @@ class AdminScene(tk.Frame):
         for item in self.tree.get_children():
             self.tree.delete(item)
         
-        if self.admin:
-            questions = self.admin.get_all_questions()
-            for q in questions:
-                correct_answer = q.options[q.correct_answer_index] if q.options else ""
-                self.tree.insert('', 'end', values=(q.id, q.prompt[:60] + "..." if len(q.prompt) > 60 else q.prompt, correct_answer))
+        questions = self.admin.get_all_questions() if self.admin else self.app.db.get_all_questions()
+        for q in questions:
+            correct_answer = q.options[q.correct_answer_index] if q.options else ""
+            self.tree.insert('', 'end', values=(q.id, q.prompt[:52] + "..." if len(q.prompt) > 52 else q.prompt, correct_answer))
     
     def on_question_select(self, event):
         """Handle question selection in treeview."""

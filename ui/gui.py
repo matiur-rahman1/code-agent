@@ -29,7 +29,7 @@ class CodeAgentApp(tk.Tk):
         self.title("Space Fractions Code Agent — DeepSeek Desktop Studio")
         self.geometry("980x740")
         self.minsize(860, 640)
-        self.configure(bg="#0F172A")
+        self.configure(bg="#0B1120")
 
         self._log_queue: queue.Queue[str] = queue.Queue()
         self._cancel_event = threading.Event()
@@ -47,38 +47,46 @@ class CodeAgentApp(tk.Tk):
             style.theme_use("clam")
         except Exception:
             pass
-        style.configure("TFrame", background="#0F172A")
-        style.configure("Card.TFrame", background="#1E293B", relief="flat")
+        style.configure("TFrame", background="#0B1120")
+        style.configure("Card.TFrame", background="#131C31", relief="flat")
         style.configure(
             "Title.TLabel",
-            background="#0F172A",
+            background="#0B1120",
             foreground="#F8FAFC",
             font=("Segoe UI", 16, "bold"),
         )
         style.configure(
             "Sub.TLabel",
-            background="#0F172A",
+            background="#0B1120",
             foreground="#94A3B8",
             font=("Segoe UI", 9),
         )
         style.configure(
             "CardTitle.TLabel",
-            background="#1E293B",
+            background="#131C31",
             foreground="#38BDF8",
             font=("Segoe UI", 10, "bold"),
         )
         style.configure(
             "Field.TLabel",
-            background="#1E293B",
+            background="#131C31",
             foreground="#E2E8F0",
             font=("Segoe UI", 9),
         )
         style.configure(
             "Stat.TLabel",
-            background="#1E293B",
-            foreground="#F1F5F9",
+            background="#131C31",
+            foreground="#34D399",
             font=("Consolas", 10, "bold"),
         )
+        style.configure(
+            "Success.TButton",
+            background="#059669",
+            foreground="#FFFFFF",
+            font=("Segoe UI", 9, "bold"),
+            padding=(12, 6),
+        )
+        style.map("Success.TButton", background=[("active", "#047857"), ("disabled", "#334155")])
         style.configure(
             "Primary.TButton",
             background="#0284C7",
@@ -176,26 +184,38 @@ class CodeAgentApp(tk.Tk):
         self._add_path_row(io_card, 3, "Output Directory:", self.out_var, self._browse_out)
         io_card.columnconfigure(1, weight=1)
 
-        # Action Bar + Live Telemetry
+        # Action Bar + Dedicated Full-Width Telemetry Row (Zero Clipping!)
         bar = ttk.Frame(self, style="Card.TFrame", padding=(14, 10))
         bar.pack(fill="x", padx=16, pady=(0, 6))
 
-        self.run_btn = ttk.Button(bar, text="Run Code Agent", style="Primary.TButton", command=self._start_agent)
+        btn_row = ttk.Frame(bar, style="Card.TFrame")
+        btn_row.pack(fill="x")
+
+        self.run_btn = ttk.Button(btn_row, text="Run Code Agent", style="Primary.TButton", command=self._start_agent)
         self.run_btn.pack(side="left", padx=(0, 8))
 
-        self.stop_btn = ttk.Button(bar, text="Stop", style="Danger.TButton", command=self._stop_agent, state="disabled")
-        self.stop_btn.pack(side="left", padx=(0, 12))
+        self.stop_btn = ttk.Button(btn_row, text="Stop", style="Danger.TButton", command=self._stop_agent, state="disabled")
+        self.stop_btn.pack(side="left", padx=(0, 10))
 
         self.launch_btn = ttk.Button(
-            bar, text="Launch Generated Game", style="Secondary.TButton", command=self._launch_generated, state="disabled"
+            btn_row, text="Launch Generated Game", style="Success.TButton", command=self._launch_generated, state="disabled"
         )
         self.launch_btn.pack(side="left", padx=(0, 8))
 
-        self.open_btn = ttk.Button(bar, text="Open Output Folder", style="Secondary.TButton", command=self._open_output_dir)
+        self.test_btn = ttk.Button(
+            btn_row, text="Run Generated Tests", style="Secondary.TButton", command=self._run_generated_tests
+        )
+        self.test_btn.pack(side="left", padx=(0, 8))
+
+        self.open_btn = ttk.Button(btn_row, text="Open Output Folder", style="Secondary.TButton", command=self._open_output_dir)
         self.open_btn.pack(side="left")
 
-        self.stat_var = tk.StringVar(value="Turn: 0/28  |  Tokens: 0  |  Est. Cost: $0.0000")
-        ttk.Label(bar, textvariable=self.stat_var, style="Stat.TLabel").pack(side="right")
+        stat_row = ttk.Frame(bar, style="Card.TFrame")
+        stat_row.pack(fill="x", pady=(8, 0))
+        self.stat_var = tk.StringVar(value="Turn: 0/40  |  Tokens: 0  |  Est. Cost: $0.0000 / $0.95 (DeepSeek Budget Guard)")
+        ttk.Label(stat_row, textvariable=self.stat_var, style="Stat.TLabel").pack(side="left")
+        self.progress = ttk.Progressbar(stat_row, mode="determinate", length=200, maximum=100)
+        self.progress.pack(side="right")
 
         # Live Console Output
         log_card = ttk.Frame(self, style="Card.TFrame", padding=(12, 10))
@@ -317,10 +337,14 @@ class CodeAgentApp(tk.Tk):
         self.launch_btn.configure(state="disabled")
 
         def on_progress(turn: int, max_t: int, usage: TokenUsage) -> None:
+            pct = min(100, int((turn / max(1, max_t)) * 100))
             self.after(
                 0,
-                lambda: self.stat_var.set(
-                    f"Turn: {turn}/{max_t}  |  Tokens: {usage.total_tokens:,}  |  Est. Cost: ${usage.estimated_cost_usd:.4f}"
+                lambda: (
+                    self.stat_var.set(
+                        f"Turn: {turn}/{max_t}  |  Tokens: {usage.total_tokens:,}  |  Est. Cost: ${usage.estimated_cost_usd:.4f} / ${budget:.2f}"
+                    ),
+                    self.progress.configure(value=pct),
                 ),
             )
 
@@ -376,11 +400,32 @@ class CodeAgentApp(tk.Tk):
         if not script.is_file():
             messagebox.showerror("Entrypoint Not Found", f"Could not find {script}")
             return
-        py_exe = "python" if getattr(sys, "frozen", False) else sys.executable
         try:
-            subprocess.Popen([py_exe, str(script)], cwd=str(out_p))
+            if getattr(sys, "frozen", False):
+                # Launch using our OWN bundled Python + Tkinter runtime (ZERO Python required on target PC!)
+                subprocess.Popen([sys.executable, "--launch-app", str(script)], cwd=str(out_p))
+            else:
+                subprocess.Popen([sys.executable, str(script)], cwd=str(out_p))
         except Exception as e:
             messagebox.showerror("Launch Failed", str(e))
+
+    def _run_generated_tests(self) -> None:
+        out_p = Path(self.out_var.get().strip())
+        if not (out_p / "tests").is_dir():
+            messagebox.showwarning("No Tests Found", f"No 'tests/' folder found in {out_p}")
+            return
+        self._append_log(f"\n[TEST] Running unit tests in {out_p}...")
+        def _run() -> None:
+            cmd = (
+                [sys.executable, "--run-tests", str(out_p)]
+                if getattr(sys, "frozen", False)
+                else [sys.executable, "-m", "unittest", "discover", "-s", "tests", "-v"]
+            )
+            proc = subprocess.run(cmd, cwd=str(out_p), capture_output=True, text=True, timeout=45)
+            out = (proc.stdout or "") + ("\n" + proc.stderr if proc.stderr else "")
+            self._append_log(out.strip())
+            self._append_log(f"[TEST] Exit Code: {proc.returncode}")
+        threading.Thread(target=_run, daemon=True).start()
 
     def _open_output_dir(self) -> None:
         out_p = Path(self.out_var.get().strip())
